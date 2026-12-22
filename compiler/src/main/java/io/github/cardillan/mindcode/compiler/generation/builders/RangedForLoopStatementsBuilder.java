@@ -1,6 +1,7 @@
 package io.github.cardillan.mindcode.compiler.generation.builders;
 
 import io.github.cardillan.mindcode.compiler.ast.nodes.AstIdentifier;
+import io.github.cardillan.mindcode.compiler.ast.nodes.AstLiteralNumeric;
 import io.github.cardillan.mindcode.compiler.ast.nodes.AstMindcodeNode;
 import io.github.cardillan.mindcode.compiler.ast.nodes.AstRangedForLoopStatement;
 import io.github.cardillan.mindcode.compiler.astcontext.AstSubcontextType;
@@ -31,9 +32,12 @@ public class RangedForLoopStatementsBuilder extends AbstractLoopBuilder implemen
         AstMindcodeNode lowerBound = compileTimeEvaluator.evaluate(node.getRange().getFirst(), isLocalContext(), false);
         AstMindcodeNode upperBound = compileTimeEvaluator.evaluate(node.getRange().getLast(), isLocalContext(), false);
 
-        int multiplier = lowerBound instanceof LogicLiteral lowerValue && lowerValue.isNumericLiteral()
-                         && upperBound instanceof LogicLiteral upperValue && upperValue.isNumericLiteral()
-                ? (int) (upperValue.getDoubleValue() - lowerValue.getDoubleValue()) : LOOP_REPETITIONS;
+        // The evaluator returns AST nodes, never LogicLiteral instances
+        int multiplier = lowerBound instanceof AstLiteralNumeric lowerValue
+                         && upperBound instanceof AstLiteralNumeric upperValue
+                ? Math.max(1, (int) Math.ceil(upperValue.getDoubleValue() - lowerValue.getDoubleValue())
+                              + (node.getRange().isExclusive() ? 0 : 1))
+                : LOOP_REPETITIONS;
 
         // Initialization
         assembler.setSubcontextType(AstSubcontextType.INIT, 1.0);
